@@ -219,7 +219,7 @@ function buildArena() {
 
   // pennants on a string across the top
   g.stroke(255, 255, 255, 60); g.strokeWeight(2); g.noFill();
-  g.beginShape(); for (let x = 0; x <= W; x += 20) g.vertex(x, geo.titleH + 8 + sin((x / W) * PI) * 26); g.endShape();
+  g.beginShape(); for (let x = 0; x <= W; x += 20) { g.vertex(x, geo.titleH + 8 + sin((x / W) * PI) * 26); } g.endShape();
   const cols = [C.yellow, C.pink, C.blue, C.green];
   g.noStroke();
   for (let i = 0; 30 + i * 60 < W - 20; i++) { const x = 30 + i * 60;
@@ -289,7 +289,7 @@ function draw() {
   processQueue(); // must run before the background: it borrows the canvas corner
   image(arenaBg, 0, 0);
 
-  for (const [id, p] of players) if (millis() - p.last > GONE_AFTER) leave(id);
+  for (const [id, p] of players) { if (millis() - p.last > GONE_AFTER) leave(id); }
   // time for the next turn?
   if (paused) stageStart = millis() - (STAGE_TIME - pausedLeft); // the clock stands still while paused
   syncControls();

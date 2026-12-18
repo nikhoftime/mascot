@@ -289,7 +289,7 @@ function loadMascot(src, quiet) {
   // same name again = updated version of that mascot
   mascots = mascots.filter((x) => x.info.name !== info.name);
   mascots.push(m);
-  while (mascots.length > KEEP) mascots.shift();
+  while (mascots.length > KEEP) { mascots.shift(); }
   current = mascots.length - 1;
   store("mascots", mascots.map((x) => x.src));
   resetQuests();
@@ -356,7 +356,7 @@ function readSensors() {
     if (!baseGrav) baseGrav = { ...gravity };
     tilt = angleBetween(gravity, baseGrav);
     // small changes in how you hold it slowly become the new "normal"
-    if (tilt < TILT_LIMIT * 0.4) for (const k of ["x", "y", "z"]) baseGrav[k] += (gravity[k] - baseGrav[k]) * 0.01;
+    if (tilt < TILT_LIMIT * 0.4) for (const k of ["x", "y", "z"]) { baseGrav[k] += (gravity[k] - baseGrav[k]) * 0.01; }
   }
 
   // SHOUT (microphone): loudness, held briefly so one shout counts
@@ -464,11 +464,11 @@ function buildStageBg(cx, footY, platW) {
   // bunting
   const cols = ["#EBE24A", "#FF8FB1", "#7FB2E5", "#7EE0A1"], by = 8, gap = 40;
   g.stroke(255, 255, 255, 50); g.strokeWeight(1.5); g.noFill(); g.beginShape();
-  for (let x = 0; x <= W; x += 10) g.vertex(x, by + sin((x / W) * PI) * 16); g.endShape(); g.noStroke();
+  for (let x = 0; x <= W; x += 10) { g.vertex(x, by + sin((x / W) * PI) * 16); } g.endShape(); g.noStroke();
   for (let i = 0; 20 + i * gap < W - 10; i++) { const x = 20 + i * gap, y = by + sin((x / W) * PI) * 16; g.fill(cols[i % 4]); g.triangle(x - 9, y, x + 9, y, x, y + 16); }
   // curtains
   const cw = min(W * 0.07, 70);
-  for (const side of [0, 1]) for (let k = 0; k < 4; k++) { g.fill(k % 2 ? "#8E1F3E" : "#A8264A"); g.rect(side ? W - cw + (k * cw) / 4 : (k * cw) / 4, 0, cw / 4 + 1, H); }
+  for (const side of [0, 1]) { for (let k = 0; k < 4; k++) { g.fill(k % 2 ? "#8E1F3E" : "#A8264A"); g.rect(side ? W - cw + (k * cw) / 4 : (k * cw) / 4, 0, cw / 4 + 1, H); } }
   // the stage the mascot stands on
   const ph = max(18, platW * 0.16);
   g.fill(0, 0, 0, 80); g.ellipse(cx, footY + ph * 0.9, platW * 1.15, ph * 0.9);
@@ -579,7 +579,7 @@ function drawConfetti() { noStroke(); confetti.forEach((p) => { p.y += p.vy; p.r
 const LOBBY = "pp:lobby", LOBBY_CTL = "pp:lobby-ctl";
 let lobbyOn = false, lobbyCh = null, lobbyCtl = null, lobbyTimer = null;
 let lobbyJoinAt = -99999, lobbyMoodAt = 0, lobbyMoodWait = null, lobbySent = [];
-const hashSrc = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return "m" + (h >>> 0).toString(36) + s.length.toString(36); };
+const hashSrc = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return "m" + (h >>> 0).toString(36) + s.length.toString(36); };
 
 function lobbyToggle() {
   if (lobbyOn) return lobbyLeave();
@@ -721,7 +721,7 @@ async function snapAndSend() {
   // 2. Send the photo in small pieces, a few at a time
   const SIZE = 10000; // each piece stays well under Ably's message size limit
   const parts = [];
-  for (let i = 0; i < url.length; i += SIZE) parts.push(url.slice(i, i + SIZE));
+  for (let i = 0; i < url.length; i += SIZE) { parts.push(url.slice(i, i + SIZE)); }
   const sendPiece = (i) => ch.publish("photo-part", { nonce, i, n: parts.length, data: parts[i] });
   // the laptop may ask for pieces it missed
   const onNeed = (msg) => {
@@ -796,17 +796,17 @@ function bsBuild() {
   // pennants
   const top = portrait ? 64 : 70;
   g.stroke(255, 255, 255, 60); g.strokeWeight(2); g.noFill();
-  g.beginShape(); for (let x = 0; x <= W; x += 20) g.vertex(x, top + sin((x / W) * PI) * 22); g.endShape();
+  g.beginShape(); for (let x = 0; x <= W; x += 20) { g.vertex(x, top + sin((x / W) * PI) * 22); } g.endShape();
   const cols = ["#EBE24A", "#FF8FB1", "#7FB2E5", "#7EE0A1"];
   g.noStroke();
   for (let i = 0; 24 + i * 48 < W - 16; i++) { const x = 24 + i * 48; const y = top + sin((x / W) * PI) * 22; g.fill(cols[i % 4]); g.triangle(x - 11, y, x + 11, y, x, y + 20); }
   // curtains
   const cw = W * (portrait ? 0.1 : 0.08);
-  for (const side of [0, 1]) for (let k = 0; k < 5; k++) {
+  for (const side of [0, 1]) { for (let k = 0; k < 5; k++) {
     g.fill(k % 2 ? "#8E1F3E" : "#A8264A");
     const x = side ? W - cw + (k * cw) / 5 : (k * cw) / 5;
     g.rect(x, 0, cw / 5 + 1, H);
-  }
+  } }
   g.fill("#6E1530"); g.rect(0, 0, W, 16);
   // the stage
   const S = bsStage();
