@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt & Play · Mascot Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+  <script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="tag">PROMPT &amp; PLAY</span><h1>Mascot Lab</h1></div>
+    <nav id="steps" aria-label="Steps">
+      <button class="step-tab" data-step="1"><b>1</b> Photo</button>
+      <button class="step-tab" data-step="2"><b>2</b> Prompt</button>
+      <button class="step-tab" data-step="3"><b>3</b> Code</button>
+      <button class="step-tab" data-step="4"><b>4</b> Improve</button>
+      <button class="step-tab" data-step="5"><b>5</b> Share</button>
+    </nav>
+    <div class="top-right">
+      <span id="status" class="muted">not connected</span>
+      <button id="gearBtn" class="icon-btn" aria-label="Facilitator settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- LEFT: one step at a time -->
+    <aside id="panel">
+      <section class="step" data-step="1">
+        <h2>Add a photo of your worksheet</h2>
+      <div class="photo-box" id="photoBox">
+        <video id="camVideo" playsinline muted hidden></video>
+        <img id="photoImg" alt="Your worksheet photo" hidden>
+        <p id="photoHint" class="muted">No photo yet</p>
+      </div>
+      <div class="row">
+        <button id="camBtn" class="btn2">Take photo (webcam)</button>
+        <button id="snapBtn" class="btn" hidden>Snap!</button>
+        <label class="btn2">Upload photo<input id="photoFile" type="file" accept="image/*" hidden></label>
+        <button id="phoneBtn" class="btn2">From a tablet / phone</button>
+      </div>
+      <div id="phoneBox" class="phone-box" hidden>
+        <div id="photoQr" class="qr small"></div>
+        <p class="muted">On the tablet or phone, open <b>Mascot Player</b>, tap <b>Send worksheet photo</b> and scan this. Or type the code: <b id="photoCode"></b></p>
+      </div>
+      <div class="step-nav"><span></span><button class="btn" data-go="2">Next: Prompt →</button></div>
+      </section>
+
+      <section class="step" data-step="2" hidden>
+        <h2>Edit the yellow boxes, then make your mascot</h2>
+      <p class="muted">Fill in the <span class="key-slot">yellow boxes</span> in your own words. Your worksheet photo does the rest.</p>
+      <div class="legend">
+        <span class="badge edit">You can edit this</span>
+        <span class="badge lock"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Grey text can't be edited</span>
+      </div>
+      <div id="promptDoc" class="prompt-doc" aria-label="Prompt for the AI"></div>
+      <div id="colourPreview" class="colour-preview"></div>
+      <p class="muted">The grey text tells the AI how to write code our game understands. If it changes, the mascot won't load.</p>
+      <button id="makeBtn" class="btn big">Make my mascot with AI</button>
+      <div id="aiBusy" class="ai-busy" hidden><span class="spinner"></span><span id="aiBusyText">The AI is drawing your mascot…</span></div>
+      <p id="aiTip" class="ai-tip" hidden></p>
+      <details class="backup">
+        <summary>No AI here? Copy the prompt instead</summary>
+        <p class="muted">Copy the prompt, paste it into any AI chat with your worksheet photo, then paste the code it gives you into step 3.</p>
+        <button id="copyPrompt" class="btn2">Copy prompt</button>
+      </details>
+      <div class="step-nav"><button class="btn2" data-go="1">← Photo</button><button class="btn" data-go="3">See the code →</button></div>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <h2>The code the AI wrote</h2>
+      <p class="muted">This is real p5.js code. Change a number and tap <b>Run code</b> to see what happens!</p>
+      <div id="versions" class="versions" hidden></div>
+      <textarea id="code" spellcheck="false" placeholder="// The AI's code will appear here…"></textarea>
+      <div class="row">
+        <button id="runBtn" class="btn">Run code</button>
+        <label class="btn2">Upload .js file<input id="file" type="file" accept=".js,.txt,text/*" hidden></label>
+      </div>
+      <div id="error" class="error" hidden>
+        <div id="errorText"></div>
+        <div class="row">
+          <button id="aiFix" class="btn small-btn">Ask the AI to fix it</button>
+          <button id="copyFix" class="btn2 small-btn">Copy fix message</button>
+        </div>
+      </div>
+      <p id="msg" class="muted"></p>
+      <div class="step-nav"><button class="btn2" data-go="2">← Prompt</button><button class="btn" data-go="4">Improve →</button></div>
+      </section>
+
+      <section class="step" data-step="4" hidden>
+        <h2>Make it better</h2>
+        <div id="betterCard">
+      <p class="muted">Test your mascot. What doesn't look like your drawing? Tell the AI in your own words.</p>
+      <input id="better" maxlength="150" placeholder="e.g. The ears are too small and the body should be rounder">
+      <div class="row">
+        <button id="aiBetter" class="btn">Ask the AI</button>
+        <button id="copyBetter" class="btn2">Copy message instead</button>
+      </div>
+      <pre id="betterPreview" class="prompt" hidden></pre>
+      <p id="callsLeft" class="muted"></p>
+      <button id="remakeBtn" class="btn2">↺ Make a whole new version</button>
+        </div>
+      <div class="step-nav"><button class="btn2" data-go="3">← Code</button><button class="btn" data-go="5">Share →</button></div>
+      </section>
+
+      <section class="step" data-step="5" hidden>
+        <h2>Share your mascot</h2>
+        <div id="sendCard" class="sub">
+          <h3>Send it to a tablet or phone</h3>
+      <p class="muted" id="sendHint">Create your mascot first. Then a QR code will appear here.</p>
+      <div class="send-box" id="sendBox" hidden>
+        <div id="qr" class="qr" aria-label="QR code for this laptop"></div>
+        <div class="send-text">
+          <p>On the tablet, tap <b>Scan a mascot</b> and point the camera at this QR code.</p>
+          <p class="muted">Can't scan? Tap <b>Type code</b> on the tablet and enter:</p>
+          <div id="shortCode" class="short-code"></div>
+        </div>
+      </div>
+      <p id="sendStatus" class="send-status"></p>
+      <button id="lobbyBtn" class="btn2" hidden>Join the Arena (big screen)</button>
+        </div>
+        <div id="homeCard" class="sub">
+          <h3>Take your mascot home</h3>
+      <button id="linkBtn" class="btn">Get my take-home link</button>
+      <div id="linkBox" class="link-box" hidden>
+        <div id="linkQr" class="qr link-qr"></div>
+        <div class="link-side">
+          <p id="linkNote" class="muted"></p>
+          <input id="linkText" readonly>
+          <button id="copyLink" class="btn2">Copy link</button>
+        </div>
+      </div>
+      <p class="muted">Or download them as files:</p>
+      <div class="row">
+        <button id="dlCard" class="btn">Download my mascot card</button>
+        <button id="dlHtml" class="btn2">Download my mascot (playable)</button>
+      </div>
+      
+        </div>
+      <div class="step-nav"><button class="btn2" data-go="4">← Improve</button><span></span></div>
+      </section>
+    </aside>
+
+    <!-- CENTRE: the mascot, live -->
+    <section id="right">
+      <div id="stage"></div>
+      <div id="underStage" class="under-stage">
+        <div class="test-pad" aria-label="Test buttons">
+          <span class="muted">Test:</span>
+          <button class="test" data-s="shake">Shake</button>
+          <button class="test" data-s="tilt">Tilt</button>
+          <button class="test" data-s="shout">Shout</button>
+          <button class="test" data-s="cover">Cover</button>
+          <button class="test" data-s="tap">Tap</button>
+        </div>
+        <button id="bsGo" class="btn bs-go" hidden>Step into the Spotlight ★</button>
+      </div>
+      <p class="muted center keys-hint">Hold a test button, or use the keyboard: S shake · ←/→ tilt · B shout · hold C cover · T tap</p>
+    </section>
+  </main>
+</div>
+
+<!-- Facilitator settings (gear button) -->
+<div id="settingsOv" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Facilitator settings</h2>
+      <p class="muted">Saved only on this laptop.</p>
+      <label>Ably key <input id="ablyKey" type="password" autocomplete="off" placeholder="xxxx.yyyy:zzzz"></label>
+      <label>Claude API key <span class="hint">(only if it isn't in the sketch)</span><input id="claudeKey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+      <label>GitHub token <span class="hint">(only if it isn't in the sketch)</span><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+      <p id="callCount" class="muted"></p>
+      <button id="resetCalls" class="btn2">Reset this laptop's AI calls</button>
+      <button id="saveKeys" class="btn2">Save</button>
+    <button id="closeSettings" class="btn">Close</button>
+  </div>
+</div>
+
+<!-- Spotlight: arena-style page for your own mascot -->
+<div id="backstage" hidden>
+  <div id="bsCanvasHolder"></div>
+  <div class="bs-bar">
+    <button id="bsBack" class="btn2">← Back</button>
+    <button id="bsArena" class="btn2">Join the Arena (big screen)</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="sketch.js"></script>
+</body>
+</html>
